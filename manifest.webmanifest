@@ -1,0 +1,8 @@
+{
+  "name": "72-Day Quran Tracker",
+  "short_name": "Quran 72",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#1d6b55"
+}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>72-day Quran tracker</title>
+<meta name="claude:search" content="A 72-day Quran reading tracker. Log pages or faces each day, mark the day complete, floor or missed, and see cumulative faces, khatmas, catch-up debt and streak on a 72-cell grid, with a khatma schedule, in an emerald and gold Ramadan theme. Available in English and Arabic with Gregorian or Hijri dates.">
+<style>
+:root{--bg:#fbf7ea;--ink:#12301f;--mute:#4d6152;--line:#d6c28c;--card:#fffdf6;--ok:#0f5c43;--floor:#8a6710;--miss:#a4473d;--gold:#a67c1f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#08231b;--ink:#f4ecd6;--mute:#bccaab;--line:#4a6247;--card:#0f3327;--ok:#1c7354;--floor:#8a6710;--gold:#d9b45a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#08231b;--ink:#f4ecd6;--mute:#bccaab;--line:#4a6247;--card:#0f3327;--ok:#1c7354;--floor:#8a6710;--gold:#d9b45a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}h1{font:600 26px Georgia,serif;margin:0 0 4px}p{margin:6px 0;color:var(--mute)}
+section{border-top:1px solid var(--line);padding:14px 0}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+button.on{background:var(--ok);border-color:var(--ok);color:#fff}
+#grid{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+#grid button{padding:0;aspect-ratio:1;font-size:12px}
+#grid .C{background:var(--ok);color:#fff}#grid .F{background:var(--floor);color:#fff}#grid .M{background:var(--miss);color:#fff}
+#grid .sel{outline:3px solid var(--ink)}#grid .ram{border-bottom-width:3px;border-bottom-color:var(--floor)}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:0}dd{margin:0;font-weight:600;text-align:end}
+textarea{width:100%}
+h1{border-bottom:3px double var(--gold);padding-bottom:6px}h2{font:600 18px Georgia,serif;margin:0}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 3px;text-align:start}th{color:var(--gold)}
+</style></head><body><main>
+<div class="row" dir="ltr"><button id="en" lang="en">English</button><button id="ar" lang="ar">العربية</button></div>
+<div class="row"><button id="cg" data-k="cg"></button><button id="ch" data-k="ch"></button></div>
+<h1><span aria-hidden="true" style="color:var(--gold)">☾</span> <span id="head"></span></h1><p id="goal"></p><p id="warn" role="alert"></p>
+<section>
+<div class="row"><input id="val" type="number" min="0" step="any" inputmode="decimal" aria-label="Amount read"><select id="unit" aria-label="Unit"><option value="1" data-k="faces"></option><option value="2" data-k="leaves"></option></select><button id="save" data-k="save"></button></div>
+<div class="row"><button data-s="C" data-k="C"></button><button data-s="F" data-k="F"></button><button data-s="M" data-k="Mi"></button></div>
+<label><input type="checkbox" id="exam"> <span data-k="exl"></span></label>
+<p id="msg" aria-live="polite"></p>
+</section>
+<section><dl id="stats"></dl></section>
+<section><h2 data-k="kt"></h2><p data-k="caln"></p><table id="khat"></table><p id="knote"></p></section>
+<section><div id="grid"></div><p data-k="legend"></p></section>
+<section>
+<label><span data-k="rsl"></span> <select id="rs"><option value="43" data-k="r43"></option><option value="44" data-k="r44"></option><option value="45" data-k="r45"></option></select></label>
+<p data-k="bk"></p>
+<textarea id="io" rows="3"></textarea><div class="row"><button id="restore" data-k="rst"></button></div>
+</section>
+</main><script>
+const K='quran72',$=id=>document.getElementById(id);
+const L={en:{kt:'Khatma schedule',kh:['Khatma','Planned day','Your progress'],pre:'Pre-Ramadan',ram:'Ramadan',short:n=>'Not reached: '+n+' faces short',left:n=>n+' faces left',cg:'Gregorian',ch:'Hijri',hm:['Rajab','Shaʿban','Ramadan'],rsh:['A day early','Umm al-Qura date','A day late'],caln:'Hijri dates follow Umm al-Qura; official month starts depend on sighting. PDFs cannot switch live: use the separate Gregorian or Hijri editions.',kn:(n,f,e)=>'Ramadan window: '+n+' days, ending '+e+'. Three khatmas counted afresh; the last is raised at month end, up to '+f+' faces a day ('+f*1.5+' minutes).',faces:'faces',leaves:'pages',save:'Save amount',C:'Complete',F:'Floor hit',Mi:'Missed',exl:'Exam week day (floor only, no debt)',legend:'Green is complete, gold is floor, red is missed. A gold underline marks Ramadan. Tap a day to edit it.',rsl:'Ramadan starts',r43:'Feb 7',r44:'Feb 8',r45:'Feb 9',bk:'Backup: copy this text somewhere safe, or paste a backup and restore.',rst:'Restore backup',amt:'Amount read',unit:'Unit',day:'Day',title:'72-day Quran tracker',
+head:(d,x)=>'Day '+d+', '+x,exam:f=>'Exam day. Read the floor: '+f+' faces.',goal:(t,f)=>'Target '+t+' faces ('+t/2+(t==2?' page':' pages')+'), floor '+f+'.',owed:o=>' Optional catch-up: up to '+o+' more.',saved:(d,f)=>'Saved day '+d+': '+f+' faces.',
+stats:['Faces read','Pages read','Khatmas (604 faces)','Planned by today','Catch-up debt, faces','Current streak, days'],range:'Enter an amount from 0 to 300 faces.',ok:'Backup restored.',bad:'That text is not a tracker backup. Paste the full backup.',rd:'Saved progress could not be read, so nothing will be overwritten. Open this in a normal browser tab.',wr:'Saving failed. Copy the backup text below.'},
+ar:{kt:'جدول الختمات',kh:['الختمة','اليوم المقرر','تقدّمك'],pre:'قبل رمضان',ram:'رمضان',short:n=>'لا تكتمل: ينقص '+n+' من الأوجه',left:n=>'بقي '+n,cg:'ميلادي',ch:'هجري',hm:['رجب','شعبان','رمضان'],rsh:['قبل الموعد بيوم','حسب أم القرى','بعد الموعد بيوم'],caln:'التواريخ الهجرية حسب تقويم أم القرى، وبداية الشهر الرسمية حسب الرؤية. ملفات PDF لا تبدّل التقويم مباشرة: استخدم النسخة الميلادية أو الهجرية.',kn:(n,f,e)=>'مدة رمضان في الخطة: '+n+' يومًا، تنتهي في '+e+'. ثلاث ختمات تُحسب من جديد، ويزيد الورد آخر الشهر حتى '+f+' وجهًا في اليوم ('+f*1.5+' دقيقة).',faces:'أوجه',leaves:'صفحات',save:'احفظ المقدار',C:'مكتمل',F:'الحد الأدنى',Mi:'فائت',exl:'يوم اختبارات (الحد الأدنى فقط، دون متأخرات)',legend:'الأخضر: مكتمل. الذهبي: الحد الأدنى. الأحمر: فائت. الخط الذهبي أسفل الخانة يدل على رمضان. اضغط على أي يوم لتعديله.',rsl:'بداية رمضان',r43:'7 فبراير',r44:'8 فبراير',r45:'9 فبراير',bk:'النسخ الاحتياطي: انسخ هذا النص واحفظه في مكان آمن، أو الصق نسخة سابقة واسترجعها.',rst:'استرجاع النسخة',amt:'المقدار المقروء',unit:'الوحدة',day:'اليوم',title:'متابعة ورد القرآن في 72 يومًا',
+head:(d,x)=>'اليوم '+d+'، '+x,exam:f=>'يوم اختبارات. اقرأ الحد الأدنى: '+f+' من الأوجه.',goal:(t,f)=>'ورد اليوم: '+t+' من الأوجه ('+t/2+' من الصفحات)، والحد الأدنى: '+f+'.',owed:o=>' تعويض اختياري: حتى '+o+' من الأوجه الإضافية.',saved:(d,f)=>'حُفظ اليوم '+d+'. الأوجه المقروءة: '+f+'.',
+stats:['الأوجه المقروءة','الصفحات المقروءة','الختمات (604 أوجه)','المقرر حتى اليوم','المتأخرات بالأوجه','الأيام المتتالية'],range:'أدخل مقدارًا من 0 إلى 300 وجه.',ok:'استُرجعت النسخة.',bad:'هذا النص ليس نسخة احتياطية صالحة. الصق النسخة كاملة.',rd:'تعذّرت قراءة التقدم المحفوظ، ولن يُكتب فوقه شيء. افتح الصفحة في نافذة متصفح عادية.',wr:'تعذّر الحفظ. انسخ النص الاحتياطي أدناه.'}};
+let lang='en';try{if(localStorage.getItem('quran72lang')=='ar')lang='ar'}catch(e){}
+let cal='g';try{if(localStorage.getItem('quran72cal')=='h')cal='h'}catch(e){}
+const t=()=>L[lang];
+function apply(){const h=document.documentElement;h.lang=lang;h.dir=lang=='ar'?'rtl':'ltr';document.title=t().title;
+document.querySelectorAll('[data-k]').forEach(x=>x.textContent=t()[x.dataset.k]);
+if(cal=='h')[43,44,45].forEach((v,i)=>$('rs').options[i].textContent=t().rsh[i]);$('cg').className=cal=='g'?'on':'';$('ch').className=cal=='h'?'on':'';$('val').setAttribute('aria-label',t().amt);$('unit').setAttribute('aria-label',t().unit);
+$('en').className=lang=='en'?'on':'';$('ar').className=lang=='ar'?'on':'';$('msg').textContent='';if($('warn').dataset.w)$('warn').textContent=t()[$('warn').dataset.w];draw()}
+const warn=k=>{$('warn').dataset.w=k;$('warn').textContent=t()[k]};
+let S={rs:44,log:{}},canSave=true;
+try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){canSave=false;warn('rd')}
+const n=new Date(),today=Math.max(1,Math.min(72,Math.floor((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(2026,11,27))/864e5)+1));
+let sel=today;
+const T=d=>{if(d<S.rs)return 2*d;const i=d-S.rs,k=Math.min(2,Math.floor(i/10)),m=k<2?10:53-S.rs,b=Math.floor(302/m);return 2*(b+(i-k*10>=m-(302-b*m)?1:0))},Fl=d=>T(d)/2,date=d=>{const x=new Date(2026,11,26+d),loc=lang=='ar'?'ar-u-ca-gregory-nu-latn':'en-GB';if(cal!='h')return x.toLocaleDateString(loc,{weekday:'short',day:'numeric',month:'short'});
+const[n,m]=d<=13?[17+d,0]:d<=43?[d-13,1]:[d-43,2];return x.toLocaleDateString(loc,{weekday:'short'})+(lang=='ar'?'، ':' ')+n+' '+t().hm[m]};
+const st=d=>{const e=S.log[d];if(!e)return'';if(e.f>=T(d))return'C';return e.f>=Fl(d)?'F':'M'};
+function debt(upto){let q=[];for(let d=1;d<=upto;d++){if(d>=S.rs){q=[];continue}q=q.filter(x=>d-x.d<=7);const e=S.log[d];if(e&&e.exam)continue;
+let extra=e?e.f-T(d):0;if(extra>0){let p=Math.min(extra,20,Math.max(0,100-T(d)));while(p>0&&q.length){const u=Math.min(p,q[0].a);q[0].a-=u;p-=u;if(!q[0].a)q.shift()}}
+if(d<today){const a=T(d)-(e?e.f:0);if(a>0)q.push({d,a})}}return q.reduce((s,x)=>s+x.a,0)}
+function save(){if(canSave)try{localStorage.setItem(K,JSON.stringify(S))}catch(e){warn('wr')}}
+function set(f){S.log[sel]={f,exam:$('exam').checked};save();draw();$('msg').textContent=t().saved(sel,f)}
+function khatmas(){const x=t();let h='<tr>'+x.kh.map(v=>'<th>'+v+'</th>').join('')+'</tr>';
+[[1,S.rs-1,x.pre],[S.rs,72,x.ram]].forEach(([a,z,name])=>{for(let k=1;k<=3;k++){let plan=0,read=0,day=0;for(let d=a;d<=z;d++){plan+=T(d);if(!day&&plan>=604*k)day=d;read+=S.log[d]?S.log[d].f:0}
+h+='<tr><td>'+name+' '+k+'</td><td>'+(day?day+' · '+date(day):x.short(604*k-plan))+'</td><td>'+(read>=604*k?'✓':x.left(604*k-read))+'</td></tr>'}});
+$('khat').innerHTML=h;$('knote').textContent=x.kn(73-S.rs,T(72),date(72))}
+function draw(){khatmas();const e=S.log[sel],g=T(sel);
+$('head').textContent=t().head(sel,date(sel));
+const owed=sel==today&&sel<S.rs&&!(e&&e.exam)?Math.min(debt(today),20,Math.max(0,100-g)):0;
+$('goal').textContent=(e&&e.exam?t().exam(Fl(sel)):t().goal(g,Fl(sel)))+(owed?t().owed(owed):'');
+$('val').value=e?e.f/$('unit').value:'';$('exam').checked=!!(e&&e.exam);
+document.querySelectorAll('[data-s]').forEach(b=>b.className=b.dataset.s==st(sel)?'on':'');
+let tot=0,plan=0;for(let d=1;d<=72;d++){tot+=S.log[d]?S.log[d].f:0;if(d<=today)plan+=T(d)}
+let k=S.log[today]?today:today-1,streak=0;while(k>0&&S.log[k]&&S.log[k].f>=Fl(k)){streak++;k--}
+$('stats').innerHTML=[tot,tot/2,(tot/604).toFixed(2),plan,debt(today),streak].map((v,i)=>[t().stats[i],v]).map(a=>'<dt>'+a[0]+'</dt><dd>'+a[1]+'</dd>').join('');
+$('grid').innerHTML='';for(let d=1;d<=72;d++){const b=document.createElement('button');b.textContent=d;b.disabled=d>today;b.className=st(d)+(d==sel?' sel':'')+(d>=S.rs?' ram':'');b.setAttribute('aria-label',t().day+' '+d+' · '+date(d)+(st(d)?': '+t()[st(d)=='M'?'Mi':st(d)]:''));b.title=b.getAttribute('aria-label');b.onclick=()=>{sel=d;$('msg').textContent='';draw()};$('grid').appendChild(b)}
+$('rs').value=S.rs;$('io').value=JSON.stringify(S)}
+$('save').onclick=()=>{const v=parseFloat($('val').value),f=v*$('unit').value;if(!(f>=0&&f<=300)){$('msg').textContent=t().range;return}set(f)};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s,cur=S.log[sel]?S.log[sel].f:0;set(s=='C'?Math.max(cur,T(sel)):s=='F'?Fl(sel):0)});
+$('exam').onchange=()=>{if(S.log[sel]){S.log[sel].exam=$('exam').checked;save()}else S.log[sel]=undefined;const c=$('exam').checked;draw();$('exam').checked=c;if(c)$('goal').textContent=t().exam(Fl(sel))};
+$('unit').onchange=draw;$('rs').onchange=()=>{S.rs=+$('rs').value;save();draw()};
+$('restore').onclick=()=>{try{const x=JSON.parse($('io').value);if(!x.log||![43,44,45].includes(x.rs))throw 0;S=x;save();draw();$('msg').textContent=t().ok}catch(e){$('msg').textContent=t().bad}};
+['g','h'].forEach(c=>$('c'+c).onclick=()=>{cal=c;try{localStorage.setItem('quran72cal',c)}catch(e){}apply()});
+['en','ar'].forEach(l=>$(l).onclick=()=>{lang=l;try{localStorage.setItem('quran72lang',l)}catch(e){}apply()});
+apply();
+</script></body></html>
